@@ -2,7 +2,7 @@
 
 **System Scope**: Module 09 — Business Intelligence & Analytics System  
 **Canonical Submodule**: `SUB-09-02` KPI Monitoring & Performance Tracking System  
-**API Specification Version**: 2.1.0  
+**API Specification Version**: 2.2.0 (GET Telemetry Specification)  
 **Format Standard**: Standardized JSON Envelope (`{ "success": boolean, "data": mixed, "meta": object, "error": object|null }`)  
 **HTTP Content-Type**: `application/json`
 
@@ -11,42 +11,66 @@
 ## 1. Global API Architecture & Conventions
 
 ### 1.1 Base URL & Environment Schemes
-All API endpoints use clean, environment-agnostic relative RESTful URL paths. Client modules concatenate their base host domain or LAN IP address (`http://<your-domain-or-ip>`) with these relative endpoints:
+All API endpoints use clean, environment-agnostic relative RESTful URL paths with HTTP `GET` methods. Client modules concatenate their base host domain or LAN IP address (`http://<your-domain-or-ip>`) with these relative endpoints:
 
 - **System Health Check API**: `GET /api/v1/health`
 - **List Master KPIs API**: `GET /api/kpi`
-- **Module-Scoped KPI Cards API**: `GET /api/kpi/{moduleName}`
-- **Update KPI Target Thresholds API**: `POST /api/v1/kpi/targets`
+- **Module-Scoped KPI Cards Telemetry API**: `GET /api/kpi/{moduleName}`
 
 ---
 
 ### 1.2 Mandatory Request Headers
-Client modules MUST include the following HTTP headers with all API requests:
+Client modules MUST include the following HTTP header with all API requests:
 
 ```http
 Accept: application/json
-Content-Type: application/json
 ```
 
 ---
 
 ### 1.3 Standardized Response Envelopes
 
-All API endpoints return standardized JSON with explicit HTTP status codes (200 OK, 400 Bad Request, 404 Not Found, 422 Unprocessable Entity, 500 Server Error).
+All API endpoints return standardized JSON with explicit HTTP status codes (`200 OK`, `400 Bad Request`, `404 Not Found`, `500 Server Error`).
 
-#### 1.3.1 Success Response Envelope:
+#### 1.3.1 Success Response Envelope (`200 OK`):
 ```json
 {
   "success": true,
   "data": {
-    "current_value": 37.50,
-    "previous_value": 32.00,
-    "category": "Recruitment",
-    "source": "bi_fact_recruitment"
+    "id": 4,
+    "kpi_code": "OPS-KPI-901",
+    "kpi_name": "Department Service Completion",
+    "code": "OPS-KPI-901",
+    "name": "Department Service Completion",
+    "category": "Institutional Performance",
+    "description": "Development KPI for demonstrating department-scoped performance access.",
+    "data_source_id": null,
+    "data_source": null,
+    "calculation_method": null,
+    "target_value": "95.0000",
+    "current_value": "92.0000",
+    "previous_value": "89.0000",
+    "warning_threshold": "90.0000",
+    "critical_threshold": "80.0000",
+    "measurement_unit": "%",
+    "direction": "higher",
+    "reporting_frequency": "Monthly",
+    "responsible_department_id": 1,
+    "responsible_user_id": null,
+    "status": "At Risk",
+    "is_active": 1,
+    "is_automated": 0,
+    "created_by": null,
+    "updated_by": null,
+    "created_at": "2026-08-12 11:05:03",
+    "updated_at": "2026-08-12 11:05:03",
+    "source_name": null
   },
   "meta": {
-    "category": "Recruitment",
-    "timestamp": "2026-08-17T19:37:00+08:00"
+    "category": "Institutional Performance",
+    "module": "governance",
+    "total_records": 1,
+    "timestamp": "2026-08-17T20:22:00+08:00"
   },
   "error": null
 }
@@ -58,7 +82,7 @@ All API endpoints return standardized JSON with explicit HTTP status codes (200 
   "success": false,
   "data": null,
   "meta": {
-    "timestamp": "2026-08-17T19:37:00+08:00"
+    "timestamp": "2026-08-17T20:22:00+08:00"
   },
   "error": {
     "code": "INVALID_PARAMETER",
@@ -74,25 +98,24 @@ All API endpoints return standardized JSON with explicit HTTP status codes (200 
 | Status Code | Meaning | Cause / Scenario |
 | :--- | :--- | :--- |
 | **`200 OK`** | Success | Request processed successfully and data is returned in payload envelope. |
-| **`400 Bad Request`** | Client Error | Missing required parameters or malformed request payload syntax. |
-| **`404 Not Found`** | Resource Missing | Specified module name or `kpi_id` does not exist in `bi_kpis`. |
-| **`422 Unprocessable`** | Validation Error | Out-of-bounds threshold values (e.g. `warning_threshold` < `critical_threshold`). |
+| **`400 Bad Request`** | Client Error | Missing required query parameters or invalid route syntax. |
+| **`404 Not Found`** | Resource Missing | Specified module name or `kpi_id` does not exist in repository. |
 | **`500 Server Error`** | System Fault | Database connection loss or internal engine failure. |
 
 ---
 
-## 2. Published KPI Endpoint Catalog (`SUB-09-02`)
+## 2. Published GET Endpoint Catalog (`SUB-09-02`)
 
 ### 2.1 Module-Scoped KPI Telemetry (`GET /api/kpi/{moduleName}`)
 
 #### Request Specification:
 - **HTTP Method**: `GET`
 - **Endpoint Path**: `/api/kpi/{moduleName}`
-- **Description**: Returns clean, live metric attainment levels and historical baseline values for creating UI KPI cards on client dashboards.
+- **Description**: Returns clean, live metric attainment levels, target thresholds, and status flags for creating UI KPI cards on client dashboards.
 
 #### Clean Module Route Reference Table:
 
-| Target Client Module | Short Clean API Endpoint | Description |
+| Target Client Module | Short Clean GET API Endpoint | Description |
 | :--- | :--- | :--- |
 | **`MOD-01` Client & Recruitment** | `GET /api/kpi/recruitment` | Returns applicant intake volume & stage conversion facts |
 | **`MOD-02` HRIS & Operations** | `GET /api/kpi/hr` | Returns active workforce headcount & retention facts |
@@ -116,6 +139,8 @@ curl -X GET "http://<your-host>/api/kpi/hr"
     "id": 3,
     "kpi_code": "REC-KPI-004",
     "kpi_name": "Applicant Stage Conversion Rate",
+    "code": "REC-KPI-004",
+    "name": "Applicant Stage Conversion Rate",
     "category": "Recruitment",
     "description": "Ratio of successfully screened and hired applicants against total intake candidates.",
     "calculation_method": "Hired Applicants / Total Applicants × 100",
@@ -127,9 +152,13 @@ curl -X GET "http://<your-host>/api/kpi/hr"
     "measurement_unit": "%",
     "direction": "higher",
     "reporting_frequency": "Monthly",
+    "responsible_department_id": null,
+    "responsible_user_id": null,
     "status": "Critical",
     "is_active": 1,
     "is_automated": 1,
+    "created_by": 1,
+    "updated_by": 1,
     "created_at": "2026-08-11 12:26:15",
     "updated_at": "2026-08-11 12:26:15"
   },
@@ -137,7 +166,7 @@ curl -X GET "http://<your-host>/api/kpi/hr"
     "category": "Recruitment",
     "module": "recruitment",
     "total_records": 1,
-    "timestamp": "2026-08-17T19:37:00+08:00"
+    "timestamp": "2026-08-17T20:22:00+08:00"
   },
   "error": null
 }
@@ -193,7 +222,7 @@ curl -X GET "http://<your-host>/api/kpi/hr"
     "current_page": 1,
     "per_page": 15,
     "total_pages": 1,
-    "timestamp": "2026-08-17T19:37:00+08:00"
+    "timestamp": "2026-08-17T20:22:00+08:00"
   },
   "error": null
 }
@@ -201,53 +230,7 @@ curl -X GET "http://<your-host>/api/kpi/hr"
 
 ---
 
-### 2.3 Update KPI Target Thresholds (`POST /api/v1/kpi/targets`)
-
-#### Request Specification:
-- **HTTP Method**: `POST`
-- **Endpoint Path**: `/api/v1/kpi/targets`
-- **Description**: Updates target value and threshold boundaries for a specific KPI.
-
-#### Request Body Payload (`application/json`):
-
-| Field | Type | Required | Description |
-| :--- | :--- | :---: | :--- |
-| `kpi_id` | `integer` | **Yes** | Primary key identifier of target KPI (Must be > 0) |
-| `target_value` | `float` | **Yes** | Primary target attainment goal |
-| `warning_threshold` | `float` | **Yes** | Amber warning alert boundary |
-| `critical_threshold` | `float` | **Yes** | Red critical alert boundary |
-
-#### Request Payload Example:
-```json
-{
-  "kpi_id": 4,
-  "target_value": 95.00,
-  "warning_threshold": 90.00,
-  "critical_threshold": 80.00
-}
-```
-
-#### Response Example (`200 OK`):
-```json
-{
-  "success": true,
-  "data": {
-    "kpi_id": 4,
-    "target_value": 95.00,
-    "warning_threshold": 90.00,
-    "critical_threshold": 80.00,
-    "updated_at": "2026-08-17T19:37:00+08:00"
-  },
-  "meta": {
-    "timestamp": "2026-08-17T19:37:00+08:00"
-  },
-  "error": null
-}
-```
-
----
-
-### 2.4 System Health Check (`GET /api/v1/health`)
+### 2.3 System Health Check (`GET /api/v1/health`)
 
 #### Request Specification:
 - **HTTP Method**: `GET`
@@ -263,10 +246,10 @@ curl -X GET "http://<your-host>/api/kpi/hr"
     "database": "connected",
     "environment": "production",
     "submodule": "SUB-09-02",
-    "version": "2.1.0"
+    "version": "2.2.0"
   },
   "meta": {
-    "timestamp": "2026-08-17T19:37:00+08:00"
+    "timestamp": "2026-08-17T20:22:00+08:00"
   },
   "error": null
 }
